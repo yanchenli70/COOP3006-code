@@ -6,29 +6,15 @@ import Register from './components/Register';
 import BookList from './components/BookList';
 import MyBorrowings from './components/MyBorrowings';
 
-/**
- * 受保护的路由组件
- * 需要登录才能访问
- */
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-
-  if (loading) {
-    return <div style={{ textAlign: 'center', padding: '40px' }}>Loading...</div>;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
+  if (loading) return <div style={{ textAlign: 'center', padding: '40px' }}>Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
   return children;
 };
 
-/**
- * 导航栏组件
- */
 const Navbar = () => {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -61,7 +47,7 @@ const Navbar = () => {
         </div>
         <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
           <span style={{ color: '#666' }}>
-            {user?.username} {isAdmin() && <span className="badge badge-info">Admin</span>}
+            {user?.username}
           </span>
           <button className="btn btn-secondary" onClick={handleLogout}>
             Logout
@@ -72,41 +58,22 @@ const Navbar = () => {
   );
 };
 
-/**
- * 主应用组件
- */
 const AppContent = () => {
   const { user } = useAuth();
-
   return (
     <Router>
       {user && <Navbar />}
       <Routes>
-        <Route path="/login" element={
-          user ? <Navigate to="/books" replace /> : <Login />
-        } />
-        <Route path="/register" element={
-          user ? <Navigate to="/books" replace /> : <Register />
-        } />
-        <Route path="/books" element={
-          <ProtectedRoute>
-            <BookList />
-          </ProtectedRoute>
-        } />
-        <Route path="/my-borrowings" element={
-          <ProtectedRoute>
-            <MyBorrowings />
-          </ProtectedRoute>
-        } />
+        <Route path="/login" element={user ? <Navigate to="/books" replace /> : <Login />} />
+        <Route path="/register" element={user ? <Navigate to="/books" replace /> : <Register />} />
+        <Route path="/books" element={<ProtectedRoute><BookList /></ProtectedRoute>} />
+        <Route path="/my-borrowings" element={<ProtectedRoute><MyBorrowings /></ProtectedRoute>} />
         <Route path="/" element={<Navigate to="/books" replace />} />
       </Routes>
     </Router>
   );
 };
 
-/**
- * App 根组件
- */
 const App = () => {
   return (
     <AuthProvider>

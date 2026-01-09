@@ -1,11 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { booksAPI } from '../services/api';
 
-/**
- * 图书表单组件
- * 用于添加或编辑图书（仅管理员）
- */
-const BookForm = ({ book, onClose }) => {
+const BookForm = ({ onClose }) => {
   const [formData, setFormData] = useState({
     title: '',
     author: '',
@@ -13,111 +9,28 @@ const BookForm = ({ book, onClose }) => {
     description: '',
     totalCopies: 1
   });
-  const [errors, setErrors] = useState({
-    title: '',
-    author: '',
-    isbn: '',
-    totalCopies: ''
-  });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  /**
-   * 如果是编辑模式，填充表单数据
-   */
-  useEffect(() => {
-    if (book) {
-      setFormData({
-        title: book.title || '',
-        author: book.author || '',
-        isbn: book.isbn || '',
-        description: book.description || '',
-        totalCopies: book.totalCopies || 1
-      });
-    }
-  }, [book]);
-
-  /**
-   * 验证单个字段
-   */
-  const validateField = (name, value) => {
-    let error = '';
-    
-    if (name === 'title') {
-      if (!value || value.trim() === '') {
-        error = 'This field is required.';
-      }
-    } else if (name === 'author') {
-      if (!value || value.trim() === '') {
-        error = 'This field is required.';
-      }
-    } else if (name === 'isbn') {
-      if (!value || value.trim() === '') {
-        error = 'This field is required.';
-      }
-    } else if (name === 'totalCopies') {
-      const numValue = parseInt(value);
-      if (isNaN(numValue) || numValue < 1) {
-        error = 'Please enter a number greater than 0.';
-      }
-    }
-    
-    return error;
-  };
-
-  /**
-   * 处理输入变化
-   */
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
-    
-    // 清除字段错误
-    setErrors({
-      ...errors,
-      [name]: ''
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
     setError('');
   };
 
-  /**
-   * 处理表单提交
-   */
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     
-    // 手动验证所有必填字段
-    const newErrors = {
-      title: validateField('title', formData.title),
-      author: validateField('author', formData.author),
-      isbn: validateField('isbn', formData.isbn),
-      totalCopies: validateField('totalCopies', formData.totalCopies)
-    };
-    
-    setErrors(newErrors);
-    
-    // 如果有任何错误，不提交
-    if (newErrors.title || newErrors.author || newErrors.isbn || newErrors.totalCopies) {
+    if (!formData.title || !formData.author || !formData.isbn || !formData.totalCopies) {
+      setError('Please fill in all required fields');
       return;
     }
     
     setLoading(true);
-
     try {
-      if (book) {
-        // 更新图书
-        await booksAPI.updateBook(book._id, formData);
-      } else {
-        // 创建新图书
-        await booksAPI.createBook(formData);
-      }
+      await booksAPI.createBook(formData);
       onClose();
     } catch (error) {
-      setError(error.message || 'Operation failed');
+      setError(error.message || 'Failed to add book');
     } finally {
       setLoading(false);
     }
@@ -138,7 +51,7 @@ const BookForm = ({ book, onClose }) => {
     }}>
       <div className="card" style={{ width: '500px', maxHeight: '90vh', overflow: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2>{book ? 'Edit Book' : 'Add Book'}</h2>
+          <h2>Add Book</h2>
           <button 
             className="btn btn-secondary"
             onClick={onClose}
@@ -161,12 +74,8 @@ const BookForm = ({ book, onClose }) => {
               value={formData.title}
               onChange={handleChange}
               placeholder="Enter book title"
+              required
             />
-            {errors.title && (
-              <div style={{ color: '#dc3545', fontSize: '14px', marginTop: '5px' }}>
-                {errors.title}
-              </div>
-            )}
           </div>
 
           <div className="form-group">
@@ -177,12 +86,8 @@ const BookForm = ({ book, onClose }) => {
               value={formData.author}
               onChange={handleChange}
               placeholder="Enter author name"
+              required
             />
-            {errors.author && (
-              <div style={{ color: '#dc3545', fontSize: '14px', marginTop: '5px' }}>
-                {errors.author}
-              </div>
-            )}
           </div>
 
           <div className="form-group">
@@ -193,12 +98,8 @@ const BookForm = ({ book, onClose }) => {
               value={formData.isbn}
               onChange={handleChange}
               placeholder="Enter ISBN"
+              required
             />
-            {errors.isbn && (
-              <div style={{ color: '#dc3545', fontSize: '14px', marginTop: '5px' }}>
-                {errors.isbn}
-              </div>
-            )}
           </div>
 
           <div className="form-group">
@@ -219,12 +120,9 @@ const BookForm = ({ book, onClose }) => {
               value={formData.totalCopies}
               onChange={handleChange}
               placeholder="Enter total copies"
+              min="1"
+              required
             />
-            {errors.totalCopies && (
-              <div style={{ color: '#dc3545', fontSize: '14px', marginTop: '5px' }}>
-                {errors.totalCopies}
-              </div>
-            )}
           </div>
 
           <div style={{ display: 'flex', gap: '10px' }}>

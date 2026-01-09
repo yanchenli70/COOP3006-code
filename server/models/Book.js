@@ -1,9 +1,5 @@
 import mongoose from 'mongoose';
 
-/**
- * 图书模型
- * 包含图书的基本信息和库存状态
- */
 const bookSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -33,19 +29,15 @@ const bookSchema = new mongoose.Schema({
   },
   availableCopies: {
     type: Number,
-    required: [true, 'Available copies is required'],
-    min: [0, 'Available copies cannot be negative'],
+    required: true,
+    min: 0,
     default: function() {
-      return this.totalCopies; // 默认可借册数等于总册数
+      return this.totalCopies;
     }
   }
-}, {
-  timestamps: true // 自动添加 createdAt 和 updatedAt 字段
-});
+}, { timestamps: true });
 
-/**
- * 验证可借册数不超过总册数
- */
+// 确保可借册数不超过总册数
 bookSchema.pre('save', function(next) {
   if (this.availableCopies > this.totalCopies) {
     this.availableCopies = this.totalCopies;

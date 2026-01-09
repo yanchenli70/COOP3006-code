@@ -2,90 +2,33 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-/**
- * 登录组件
- */
 const Login = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [formData, setFormData] = useState({
-    username: '',
-    password: ''
-  });
-  const [errors, setErrors] = useState({
-    username: '',
-    password: ''
-  });
+  const [formData, setFormData] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  /**
-   * 验证单个字段
-   */
-  const validateField = (name, value) => {
-    let error = '';
-    
-    if (name === 'username') {
-      if (!value || value.trim() === '') {
-        error = 'This field is required.';
-      }
-    } else if (name === 'password') {
-      if (!value || value.trim() === '') {
-        error = 'Password is required.';
-      }
-    }
-    
-    return error;
-  };
-
-  /**
-   * 处理输入变化
-   */
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
-    
-    // 清除字段错误
-    setErrors({
-      ...errors,
-      [name]: ''
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
     setError('');
   };
 
-  /**
-   * 处理表单提交
-   */
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // 手动验证所有字段
-    const newErrors = {
-      username: validateField('username', formData.username),
-      password: validateField('password', formData.password)
-    };
-    
-    setErrors(newErrors);
-    
-    // 如果有任何错误，不提交
-    if (newErrors.username || newErrors.password) {
+    if (!formData.username || !formData.password) {
+      setError('Please fill in all fields');
       return;
     }
-    
-    setError('');
+
     setLoading(true);
-
     const result = await login(formData.username, formData.password);
-
+    
     if (result.success) {
       navigate('/books');
     } else {
       setError(result.message);
     }
-
     setLoading(false);
   };
 
@@ -113,12 +56,8 @@ const Login = () => {
               value={formData.username}
               onChange={handleChange}
               placeholder="Enter username or email"
+              required
             />
-            {errors.username && (
-              <div style={{ color: '#dc3545', fontSize: '14px', marginTop: '5px' }}>
-                {errors.username}
-              </div>
-            )}
           </div>
 
           <div className="form-group">
@@ -129,12 +68,8 @@ const Login = () => {
               value={formData.password}
               onChange={handleChange}
               placeholder="Enter password"
+              required
             />
-            {errors.password && (
-              <div style={{ color: '#dc3545', fontSize: '14px', marginTop: '5px' }}>
-                {errors.password}
-              </div>
-            )}
           </div>
 
           <button 

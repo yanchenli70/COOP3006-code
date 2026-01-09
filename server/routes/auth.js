@@ -5,43 +5,28 @@ import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
-/**
- * 用户注册
- * POST /api/auth/register
- */
+// 用户注册
 router.post('/register', async (req, res) => {
   try {
     const { username, email, password } = req.body;
 
-    // 验证必填字段
     if (!username || !email || !password) {
-      return res.status(400).json({ message: 'Please fill in all required fields' });
+      return res.status(400).json({ message: 'Please fill in all fields' });
     }
 
-    // 检查用户名是否已存在
-    const existingUser = await User.findOne({ 
-      $or: [{ username }, { email }] 
-    });
-
+    const existingUser = await User.findOne({ $or: [{ username }, { email }] });
     if (existingUser) {
       return res.status(400).json({ 
         message: existingUser.username === username ? 'Username already exists' : 'Email already registered' 
       });
     }
 
-    // 创建新用户
-    const user = new User({
-      username,
-      email,
-      password
-    });
-
+    const user = new User({ username, email, password });
     await user.save();
 
-    // 生成 JWT token
     const token = jwt.sign(
       { userId: user._id },
-      process.env.JWT_SECRET || 'your-secret-key-change-this-in-production',
+      process.env.JWT_SECRET || 'your-secret-key',
       { expiresIn: '7d' }
     );
 
@@ -51,8 +36,7 @@ router.post('/register', async (req, res) => {
       user: {
         id: user._id,
         username: user.username,
-        email: user.email,
-        role: user.role
+        email: user.email
       }
     });
   } catch (error) {
@@ -63,42 +47,31 @@ router.post('/register', async (req, res) => {
   }
 });
 
-/**
- * 用户登录
- * POST /api/auth/login
- */
+// 用户登录
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    // 验证必填字段
     if (!username || !password) {
       return res.status(400).json({ message: 'Please provide username and password' });
     }
 
-    // 查找用户（支持用户名或邮箱登录）
     const user = await User.findOne({
-      $or: [
-        { username },
-        { email: username }
-      ]
+      $or: [{ username }, { email: username }]
     });
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid username or password' });
     }
 
-    // 验证密码
     const isPasswordValid = await user.comparePassword(password);
-
     if (!isPasswordValid) {
       return res.status(401).json({ message: 'Invalid username or password' });
     }
 
-    // 生成 JWT token
     const token = jwt.sign(
       { userId: user._id },
-      process.env.JWT_SECRET || 'your-secret-key-change-this-in-production',
+      process.env.JWT_SECRET || 'your-secret-key',
       { expiresIn: '7d' }
     );
 
@@ -108,8 +81,7 @@ router.post('/login', async (req, res) => {
       user: {
         id: user._id,
         username: user.username,
-        email: user.email,
-        role: user.role
+        email: user.email
       }
     });
   } catch (error) {
@@ -120,18 +92,14 @@ router.post('/login', async (req, res) => {
   }
 });
 
-/**
- * 获取当前用户信息
- * GET /api/auth/me
- */
+// 获取当前用户信息
 router.get('/me', authenticate, async (req, res) => {
   try {
     res.json({
       user: {
         id: req.user._id,
         username: req.user.username,
-        email: req.user.email,
-        role: req.user.role
+        email: req.user.email
       }
     });
   } catch (error) {

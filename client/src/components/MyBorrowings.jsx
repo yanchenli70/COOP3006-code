@@ -1,18 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { borrowingsAPI } from '../services/api';
 
-/**
- * 我的借阅记录组件
- * 显示当前用户的所有借阅记录，支持归还操作
- */
 const MyBorrowings = () => {
   const [borrowings, setBorrowings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
 
-  /**
-   * 获取借阅记录
-   */
   const fetchBorrowings = async () => {
     try {
       setLoading(true);
@@ -25,44 +18,24 @@ const MyBorrowings = () => {
     }
   };
 
-  /**
-   * 初始化
-   */
   useEffect(() => {
     fetchBorrowings();
   }, []);
 
-  /**
-   * 监听 WebSocket 消息：图书更新
-   */
+  // 监听 WebSocket 消息
   useEffect(() => {
     const handler = (e) => {
       const msg = e.detail;
-      
-      // 检查是否是 borrow 或 return 事件
       if (msg.action === 'borrow' || msg.action === 'return') {
-        console.log(`Data refreshed by WebSocket event (${msg.action})`);
-        // 重新请求 API 并更新数据
         fetchBorrowings();
       }
     };
-
-    // 添加事件监听
     window.addEventListener('ws-message', handler);
-
-    // 组件卸载时移除监听
-    return () => {
-      window.removeEventListener('ws-message', handler);
-    };
+    return () => window.removeEventListener('ws-message', handler);
   }, []);
 
-  /**
-   * 处理归还
-   */
   const handleReturn = async (borrowingId) => {
-    if (!window.confirm('Are you sure you want to return this book?')) {
-      return;
-    }
+    if (!window.confirm('Are you sure you want to return this book?')) return;
 
     try {
       await borrowingsAPI.returnBook(borrowingId);
@@ -75,13 +48,9 @@ const MyBorrowings = () => {
     }
   };
 
-  /**
-   * 格式化日期
-   */
   const formatDate = (dateString) => {
     if (!dateString) return '-';
-    const date = new Date(dateString);
-    return date.toLocaleString('en-US');
+    return new Date(dateString).toLocaleString('en-US');
   };
 
   return (
